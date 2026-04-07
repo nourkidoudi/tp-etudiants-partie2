@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Étudiants</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .form-card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .form-card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .message-overlay {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            max-width: 400px;
+            padding: 15px 20px;
+            border-radius: 5px;
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .message-overlay.success {
+            background: #4caf50;
+            color: white;
+            border-left: 4px solid #45a049;
+        }
+
+        .message-overlay.error {
+            background: #f44336;
+            color: white;
+            border-left: 4px solid #da190b;
+        }
+
+        .table-card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow-x: auto;
+        }
+
+        .table-card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        thead {
+            background: #f5f5f5;
+            border-bottom: 2px solid #667eea;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tbody tr:hover {
+            background: #f9f9f9;
+        }
+
+        .delete-btn {
+            background: #f44336;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.3s;
+        }
+
+        .delete-btn:hover {
+            background: #da190b;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+            font-size: 1.1em;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-size: 1.1em;
+            padding: 20px;
+        }
+
+        .error-message {
+            color: #f44336;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Gestion des Étudiants</h1>
+
+        <!-- Add Student Form -->
+        <div class="form-card">
+            <h2>➕ Ajouter un nouvel étudiant</h2>
+            <form id="studentForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="cin">CIN *</label>
+                        <input type="text" id="cin" name="cin" required placeholder="Ex: 12345678">
+                    </div>
+                    <div class="form-group">
+                        <label for="nom">Nom *</label>
+                        <input type="text" id="nom" name="nom" required placeholder="Ex: Ahmed Ben Ali">
+                    </div>
+                    <div class="form-group">
+                        <label for="dateNaissance">Date de Naissance *</label>
+                        <input type="date" id="dateNaissance" name="dateNaissance" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email *</label>
+                        <input type="email" id="email" name="email" required placeholder="Ex: ahmed@univ.tn">
+                    </div>
+                    <div class="form-group">
+                        <label for="annee">Année 1ère Inscription *</label>
+                        <input type="number" id="annee" name="annee" required placeholder="Ex: 2020" min="2000" max="2099">
+                    </div>
+                    <div class="form-group">
+                        <label for="departement">Département *</label>
+                        <select id="departement" name="departement" required>
+                            <option value="">-- Sélectionner --</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit">Ajouter Étudiant</button>
+            </form>
+        </div>
+
+        <!-- Students Table -->
+        <div class="table-card">
+            <h2>📋 Liste des Étudiants</h2>
+            <div id="loading" class="loading" style="display: none;">Chargement...</div>
+            <table id="studentsTable" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>CIN</th>
+                        <th>Nom</th>
+                        <th>Date de Naissance</th>
+                        <th>Âge</th>
+                        <th>Email</th>
+                        <th>Année Inscription</th>
+                        <th>Département</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="studentsList"></tbody>
+            </table>
+            <div id="emptyMessage" class="empty-message">Aucun étudiant trouvé</div>
+        </div>
+    </div>
+
+    <!-- Message Overlay -->
+    <div id="messageOverlay" class="message-overlay"></div>
+
+    <script>
+        // Load departments on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDepartments();
+            loadStudents();
+        });
+
+        // Load departments
+        function loadDepartments() {
+            fetch('/api/departements')
+                .then(res => res.json())
+                .then(data => {
+                    const select = document.getElementById('departement');
+                    data.forEach(dept => {
+                        const option = document.createElement('option');
+                        option.value = dept.id;
+                        option.textContent = dept.nom;
+                        select.appendChild(option);
+                    });
+                })
+                .catch(err => {
+                    console.error('Error loading departments:', err);
+                    showMessage('Erreur lors du chargement des départements', 'error');
+                });
+        }
+
+        // Load students
+        function loadStudents() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('studentsTable').style.display = 'none';
+            document.getElementById('emptyMessage').style.display = 'none';
+
+            fetch('/api/etudiants')
+                .then(res => res.json())
+                .then(data => {
+                    displayStudents(data);
+                    document.getElementById('loading').style.display = 'none';
+                })
+                .catch(err => {
+                    console.error('Error loading students:', err);
+                    showMessage('Erreur lors du chargement des étudiants', 'error');
+                    document.getElementById('loading').style.display = 'none';
+                });
+        }
+
+        // Display students in table
+        function displayStudents(students) {
+            const tbody = document.getElementById('studentsList');
+            const table = document.getElementById('studentsTable');
+            const emptyMsg = document.getElementById('emptyMessage');
+
+            tbody.innerHTML = '';
+
+            if (students.length === 0) {
+                table.style.display = 'none';
+                emptyMsg.style.display = 'block';
+                return;
+            }
+
+            students.forEach(student => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${student.cin}</td>
+                    <td>${student.nom}</td>
+                    <td>${new Date(student.dateNaissance).toLocaleDateString('fr-FR')}</td>
+                    <td><strong>${student.age}</strong> ans</td>
+                    <td>${student.email}</td>
+                    <td>${student.anneePremiereInscription}</td>
+                    <td>${student.departementNom}</td>
+                    <td>
+                        <button class="delete-btn" onclick="deleteStudent(${student.id})">Supprimer</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            table.style.display = 'table';
+            emptyMsg.style.display = 'none';
+        }
+
+        // Add student
+        document.getElementById('studentForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = {
+                cin: document.getElementById('cin').value,
+                nom: document.getElementById('nom').value,
+                dateNaissance: document.getElementById('dateNaissance').value,
+                email: document.getElementById('email').value,
+                anneePremiereInscription: parseInt(document.getElementById('annee').value),
+                departementId: parseInt(document.getElementById('departement').value)
+            };
+
+            fetch('/api/etudiants', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Network response was not ok');
+                return res.json();
+            })
+            .then(data => {
+                showMessage('✓ Étudiant ajouté avec succès!', 'success');
+                document.getElementById('studentForm').reset();
+                loadStudents();
+                // Reset departement select
+                document.getElementById('departement').value = '';
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                showMessage('✗ Erreur lors de l\'ajout de l\'étudiant', 'error');
+            });
+        });
+
+        // Delete student
+        function deleteStudent(id) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cet étudiant?')) {
+                fetch(`/api/etudiants/${id}`, {
+                    method: 'DELETE'
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('Network response was not ok');
+                    showMessage('✓ Étudiant supprimé avec succès!', 'success');
+                    loadStudents();
+                })
+                .catch(err => {
+                    console.error('Error:', err);
+                    showMessage('✗ Erreur lors de la suppression de l\'étudiant', 'error');
+                });
+            }
+        }
+
+        // Show message
+        function showMessage(message, type) {
+            const overlay = document.getElementById('messageOverlay');
+            overlay.textContent = message;
+            overlay.className = 'message-overlay ' + type;
+            overlay.style.display = 'block';
+
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
